@@ -10,7 +10,8 @@ test('Create, Edit and Delete Attendee', async ({ page }) => {
   await login.login('admin@stutzee.com', '123456789');
 
   await attendee.navigateToAttendees();
-  await attendee.createAttendee('John Doe', 'john@example.com', '9876543210', 'VIP');
+  await attendee.createAttendee('John Doe', 'john@example.com', '9870032190', 'VIP');
   await attendee.editAttendee('John Doe', 'John D', 'john.doe@example.com', '9998887776', 'General');
   await attendee.deleteAttendee('John D');
 });
+

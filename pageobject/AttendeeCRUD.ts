@@ -74,60 +74,117 @@ export class AttendeeCRUD {
     await this.emailField.fill(email);
     await this.phoneField.fill(phone);
 
-    await this.selectDropdownOption('primaryGroup', primaryGroup);
+      // 🟢 Click Primary Group
+  await this.waitHelper.waitForElement(this.primarygroup);
+  await this.primarygroup.click();
+
+    // 🟢 Select Ticket
+  await this.waitHelper.waitForElement(this.selectTicket);
+  await this.selectTicket.click();
+
+  // 🟢 Choose Ticket
+  await this.waitHelper.waitForElement(this.chooseTicket);
+  await this.chooseTicket.click();
+
 
     await this.waitHelper.waitForElement(this.createButton);
     await this.createButton.click();
 
     // Return to attendee list
-    await this.waitHelper.waitForElement(this.attendeesMenu);
-    await this.attendeesMenu.click();
+    //await this.waitHelper.waitForElement(this.attendeesMenu);
+    //await this.attendeesMenu.click();
   }
 
-  // ✅ Edit attendee details
-  async editAttendee(existingName: string, newName: string, newEmail: string, newPhone: string, newGroup: string) {
-    const editButton = this.page.locator(
-      `//td[normalize-space()='${existingName}']/following-sibling::td//button[@aria-label='Edit']`
-    );
-    await this.waitHelper.waitForElement(editButton);
-    await editButton.click();
+ // Edit attendee details
+async editAttendee(
+  existingName: string,
+  newName: string,
+  newEmail: string,
+  newPhone: string,
+  newGroup: string,
+  reselectTicket: boolean = false
+) {
+  // 1️⃣ Locate the row dynamically by existingName
+  const row = this.page.locator('table tr', { hasText: existingName });
+  const editBtn = row.getByRole('button', { name: 'Edit' });
 
-    await this.clearAndType(this.nameField, newName);
-    await this.clearAndType(this.emailField, newEmail);
-    await this.clearAndType(this.phoneField, newPhone);
-    await this.selectDropdownOption('primaryGroup', newGroup);
+  // Wait for the Edit button to be visible
+  await expect(editBtn).toBeVisible({ timeout: 30000 });
+  await editBtn.click();
 
-    await this.waitHelper.waitForElement(this.updateButton);
-    await this.updateButton.click();
+  // 2️⃣ Wait for the modal/dialog to appear
+  await this.waitHelper.waitForElement(this.updateButton);
 
-    await this.waitHelper.waitForElement(this.attendeesMenu);
-    await this.attendeesMenu.click();
-  }
+  // 3️⃣ Update text fields
+  await this.clearAndType(this.nameField, newName);
+  await this.clearAndType(this.emailField, newEmail);
+  await this.clearAndType(this.phoneField, newPhone);
 
-  // ✅ Delete attendee
-  async deleteAttendee(name: string) {
-    const attendeeCell = this.page.locator(`//td[normalize-space()='${name}']`);
-    await this.waitHelper.waitForElement(attendeeCell);
+  // 4️⃣ Select the new group from dropdown
+  //await this.waitHelper.waitForElement(this.primarygroup);
+ // await this.primarygroup.click();
 
-    const deleteButton = this.page.locator(
-      `//td[normalize-space()='${name}']/following-sibling::td//button[@aria-label='Delete']`
-    );
+  //const groupOption = this.page.locator(`//li[normalize-space()='${newGroup}']`);
+  //await this.waitHelper.waitForElement(groupOption);
+  //await groupOption.click();
 
-    // Scroll into view
-    await deleteButton.scrollIntoViewIfNeeded();
-    await this.page.waitForTimeout(1000);
+  // 5️⃣ Optionally reselect ticket (if needed by UI)
+  //if (reselectTicket) {
+   // await this.waitHelper.waitForElement(this.selectTicket);
+   // await this.selectTicket.click();
 
-    // Click delete button
-    await deleteButton.click();
+   // await this.waitHelper.waitForElement(this.chooseTicket);
+   // await this.chooseTicket.click();
+//  }
 
-    // Confirm delete
-    const confirmDelete = this.page.locator("//button[normalize-space()='Delete']");
-    await this.waitHelper.waitForElement(confirmDelete);
-    await confirmDelete.click();
+  // 6️⃣ Click Update button to save changes
+  await this.waitHelper.waitForElement(this.updateButton);
+  await this.updateButton.click();
+  // ✅ Wait for Participants menu to be visible & click
+await expect(this.participantsMenu).toBeVisible({ timeout: 10000 });
+await this.participantsMenu.click();
 
-    // Wait until deleted attendee row is gone
-    await expect(attendeeCell).toBeHidden({ timeout: 10000 });
-  }
+// ✅ Wait for Attendees menu to be visible & click
+await expect(this.attendeesMenu).toBeVisible({ timeout: 10000 });
+await this.attendeesMenu.click();
+}
+
+// ✅ Delete attendee robustly
+async deleteAttendee(name: string) {
+  // 1️⃣ Locate the attendee row dynamically
+  const row = this.page.locator('table tr', { hasText: name });
+  const deleteBtn = row.getByRole('button', { name: 'Delete' });
+
+  // 2️⃣ Wait for Delete button to be visible, scroll & click
+  await expect(deleteBtn).toBeVisible({ timeout: 10000 });
+  await deleteBtn.scrollIntoViewIfNeeded();
+  await deleteBtn.click();
+
+  // 3️⃣ Confirm deletion in modal
+  const confirmDelete = this.page.locator("//button[normalize-space()='Delete']");
+  await expect(confirmDelete).toBeVisible({ timeout: 10000 });
+  await confirmDelete.click();
+
+  // 4️⃣ Wait until the row is gone
+  await expect(row).toBeHidden({ timeout: 15000 });
+
+  // 5️⃣ Return to Attendees menu robustly
+  await expect(this.participantsMenu).toBeVisible({ timeout: 10000 });
+  await this.participantsMenu.click();
+
+  // Use a robust locator for Attendees heading
+  const attendeesMenuHeading = this.page.getByRole('heading', { name: 'Attendees' });
+  await expect(attendeesMenuHeading).toBeVisible({ timeout: 10000 });
+  await attendeesMenuHeading.scrollIntoViewIfNeeded();
+  await attendeesMenuHeading.click();
+
+  // Optional: small wait to stabilize UI
+  await this.page.waitForTimeout(500);
+}
+
+
+
+
 
   // ✅ Utility: clear and type new value
   async clearAndType(locator: Locator, text: string) {

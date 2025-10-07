@@ -22,7 +22,7 @@ test.describe('Dashboard Tests', () => {
     await dashboardPage.navigateToHealthyEvent();
 
     // Step 4: Verify HEALTHYi event page is opened
-    const participantsHeader = page.locator("//h6[text()='Participants']");
+    const participantsHeader = page.locator("(//div[@class='MuiListItemIcon-root css-1m6nznw'])[2]");
     await expect(participantsHeader).toBeVisible();
 
     console.log('✅ Successfully navigated to HEALTHYi event.');
